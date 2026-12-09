@@ -1,0 +1,37 @@
+<section id="operations">
+<p class="eyebrow">North Pole operations center</p><h2>Behind the Christmas magic</h2>
+<div class="ops-grid">
+<article class="panel"><h3>📻 Today's activity log</h3><p class="muted">North Pole mission clock · UTC</p><ol id="ops-feed" class="ops-list"></ol></article>
+<article class="panel"><h3>🛷 Christmas Eve flight plan</h3><p id="ops-next" class="eyebrow"></p><ol id="ops-plan" class="ops-list"></ol></article>
+</div>
+<h3 class="text-xl mt-6">Department headquarters</h3><div id="ops-depts" class="cards"></div>
+<article class="panel mt-4"><h3>📝 Elf incident report</h3><p id="ops-incident"></p></article>
+<p class="muted">All reports and operational times are part of a fictional Christmas simulation.</p>
+</section>
+<script>
+import {getBriefing,briefings} from '../lib/christmas';
+const schedule=[
+[0,'Final workshop inspection'],[2,'Reindeer breakfast and health checks'],[4,'Final gift sack loading'],[6,'Weather and navigation briefing'],[8,'Harnesses and sleigh safety checks'],[9,'Santa boards the sleigh'],[10,'Santa takes flight'],[36,'Return to the North Pole']
+] as const;
+const departments=[['🧸','Toy workshop','Building and inspecting toys'],['🎁','Wrapping department','Wrapping and sorting gifts'],['🛷','Sleigh engineering','Inspecting runners and cargo systems'],['🦌','Reindeer stables','Training and resting the flight crew'],['📡','Mission control','Checking routes and communications']] as const;
+const incidents=['A toy train made an unscheduled trip through the bakery. No cookies survived.','An elf accidentally wrapped the wrapping machine. The situation is under control.','Rudolph’s nose set off the workshop light sensor. Engineers have adjusted it.','A gingerbread inventory discrepancy is being investigated by the chief taster.','A snowman has been promoted to honorary security guard.','A shipment of bells arrived with no silent mode.','The reindeer requested an extra carrot break. Approved unanimously.'];
+const find=(id:string)=>document.getElementById(id)!;
+function line(time:string,title:string,detail:string){const li=document.createElement('li');const small=document.createElement('span');small.className='ops-time';small.textContent=time;const strong=document.createElement('strong');strong.textContent=title;const p=document.createElement('p');p.className='muted';p.textContent=detail;li.append(small,strong,p);return li;}
+function renderOps(){
+const now=new Date(),day=now.getUTCDate(),month=now.getUTCMonth(),year=now.getUTCFullYear(),hour=now.getUTCHours(),season=month===11&&day<=25,b=getBriefing(now);
+const active=season&&day<25;
+const events=active?[[0,'Night shift report','Workshop equipment checked.'],[6,'Morning roll call',b.tasks[0]],[9,'Department briefing',b.title],[12,'Lunch break','Hot cocoa and sandwiches for the elves.'],[15,'Afternoon update',b.tasks[1]],[18,'Evening readiness review','Mission Control checks department progress.'],[22,'Night shift handover','The workshop settles into its overnight routine.']] as const:[[0,'Quiet season report','The North Pole crew is resting.']] as const;
+find('ops-feed').replaceChildren(...events.filter(e=>e[0]<=hour).slice().reverse().map(e=>line(String(e[0]).padStart(2,'0')+':00',e[1],e[2])));
+const launchYear=year+(month===11&&day>25?1:0),base=Date.UTC(launchYear,11,24);
+const next=schedule.find(e=>base+e[0]*3600000>now.getTime());
+const nextMilestone=active&&day<24?briefings[day].title:null;
+find('ops-next').textContent=nextMilestone?'Tomorrow: '+nextMilestone:next?'Next: '+next[1]:'Mission complete!';
+find('ops-plan').replaceChildren(...schedule.map(e=>{const time=new Date(base+e[0]*3600000);return line(time.toISOString().slice(5,16).replace('T',' ')+' UTC',e[1],time.getTime()<=now.getTime()?'✓ Complete':'Scheduled');}));
+find('ops-depts').replaceChildren(...departments.map((d,i)=>{const a=document.createElement('article');a.className='panel';const h=document.createElement('h3');h.textContent=d[0]+' '+d[1];const p=document.createElement('p');p.textContent=!season?'Off-season maintenance':b.progress[i]===100?'Ready for Christmas':d[2];const meter=document.createElement('progress');meter.max=100;meter.value=b.progress[i];meter.setAttribute('aria-label',d[1]+' readiness');meter.className='w-full accent-amber-300';const s=document.createElement('p');s.className='muted';s.textContent=b.progress[i]+'% ready';a.append(h,p,meter,s);return a;}));
+find('ops-incident').textContent=active?incidents[(day-1)%incidents.length]:'No incidents reported. Enjoy the holidays!';
+}
+renderOps();setInterval(renderOps,60000);
+</script>
+<style>
+.ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.ops-list{list-style:none;padding:0;margin:1rem 0}.ops-list li{border-left:2px solid #e8bf7655;padding:.4rem 0 .7rem 1rem;margin-left:.4rem}.ops-list strong,.ops-time{display:block}.ops-time{color:#e8bf76;font-size:.75rem;font-variant-numeric:tabular-nums}.ops-list p{margin:.2rem 0}@media(max-width:700px){.ops-grid{grid-template-columns:1fr}}
+</style>
